@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Персональные Заметки - Управление заметками с тегами</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Загрузочный экран -->
+    <div id="loading" class="loading-screen">
+        <div class="loading-spinner">
+            <i class="fas fa-sticky-note"></i>
+            <p>Загрузка...</p>
+        </div>
+    </div>
+
+    <!-- Модальное окно аутентификации -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <div class="auth-container">
+                <div class="auth-header">
+                    <i class="fas fa-sticky-note auth-icon"></i>
+                    <h1>Персональные Заметки</h1>
+                    <p>Управляйте своими заметками с помощью тегов</p>
+                </div>
+
+                <!-- Форма входа -->
+                <form id="login-form" class="auth-form">
+                    <h2>Вход в систему</h2>
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Пароль</label>
+                        <input type="password" id="login-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Войти
+                    </button>
+                    <p class="auth-switch">
+                        Нет аккаунта? <a href="#" id="show-register">Зарегистрироваться</a>
+                    </p>
+                </form>
+
+                <!-- Форма регистрации -->
+                <form id="register-form" class="auth-form" style="display: none;">
+                    <h2>Регистрация</h2>
+                    <div class="form-group">
+                        <label for="register-name">Имя</label>
+                        <input type="text" id="register-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-email">Email</label>
+                        <input type="email" id="register-email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password">Пароль</label>
+                        <input type="password" id="register-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-user-plus"></i>
+                        Зарегистрироваться
+                    </button>
+                    <p class="auth-switch">
+                        Уже есть аккаунт? <a href="#" id="show-login">Войти</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основной интерфейс приложения -->
+    <div id="app" class="app" style="display: none;">
+        <!-- Шапка -->
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <i class="fas fa-sticky-note"></i>
+                    <span>Персональные Заметки</span>
+                </div>
+                <div class="search-container">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="search-input" placeholder="Поиск заметок...">
+                </div>
+            </div>
+            <div class="header-right">
+                <button id="new-note-btn" class="btn btn-primary">
+                    <i class="fas fa-plus"></i>
+                    Новая заметка
+                </button>
+                <div class="user-menu">
+                    <button id="user-menu-btn" class="user-menu-btn">
+                        <i class="fas fa-user-circle"></i>
+                        <span id="user-name">Пользователь</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div id="user-dropdown" class="user-dropdown">
+                        <a href="#" id="profile-btn"><i class="fas fa-user-edit"></i> Профиль</a>
+                        <a href="#" id="settings-btn"><i class="fas fa-cog"></i> Настройки</a>
+                        <hr>
+                        <a href="#" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Выйти</a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-content">
+            <!-- Боковая панель с тегами -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Фильтры</h3>
+<div class="filter-list">
+                        <button class="filter-item active" data-filter="all">
+                            <i class="fas fa-list"></i>
+                            Все заметки
+                        </button>
+                        <button class="filter-item" data-filter="saved">
+                            <i class="fas fa-save"></i>
+                            Сохраненные
+                        </button>
+                        <button class="filter-item" data-filter="pinned">
+                            <i class="fas fa-thumbtack"></i>
+                            Закрепленные
+                        </button>
+                        <button class="filter-item" data-filter="archived">
+                            <i class="fas fa-archive"></i>
+                            Архив
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <h3>Теги</h3>
+                        <button id="new-tag-btn" class="btn-icon" title="Создать тег" type="button">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    <div id="tags-list" class="tags-list">
+                        <!-- Теги будут добавлены динамически -->
+                    </div>
+                </div>
+
+                <!-- Новый раздел Календарь -->
+                <div class="sidebar-section">
+                    <h3>Календарь</h3>
+                    <input type="date" id="calendar-date" class="calendar-input">
+                    <div id="calendar-notes" class="calendar-notes-list"></div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="section-header">
+                        <h3>Цвета</h3>
+                    </div>
+                    <div class="color-filters">
+                        <button class="color-filter active" data-color="" style="background: #f5f5f5;" title="Все цвета"></button>
+                        <button class="color-filter" data-color="#2196F3" style="background: #2196F3;" title="Синий"></button>
+                        <button class="color-filter" data-color="#4CAF50" style="background: #4CAF50;" title="Зеленый"></button>
+                        <button class="color-filter" data-color="#FF9800" style="background: #FF9800;" title="Оранжевый"></button>
+                        <button class="color-filter" data-color="#F44336" style="background: #F44336;" title="Красный"></button>
+                        <button class="color-filter" data-color="#9C27B0" style="background: #9C27B0;" title="Фиолетовый"></button>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Основная область с заметками -->
+            <main class="main-content">
+                <div id="notes-grid" class="notes-grid">
+                    <!-- Заметки будут добавлены динамически -->
+                </div>
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <i class="fas fa-sticky-note"></i>
+                    <h3>Нет заметок</h3>
+                    <p>Создайте свою первую заметку, чтобы начать организовывать информацию</p>
+                    <button id="empty-new-note-btn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i>
+                        Создать заметку
+                    </button>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Модальное окно создания/редактирования заметки -->
+    <div id="note-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="note-modal-title">Новая заметка</h2>
+                <button class="modal-close" id="close-note-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="note-form" class="note-form">
+                <div class="form-group">
+                    <label for="note-title">Заголовок</label>
+                    <input type="text" id="note-title" placeholder="Введите заголовок заметки" required>
+                </div>
+                <div class="form-group">
+                    <label for="note-content">Содержимое</label>
+                    <textarea id="note-content" placeholder="Напишите содержимое заметки..." rows="6"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="note-tags">Теги</label>
+                    <div class="tags-input-container">
+                        <div id="selected-tags" class="selected-tags"></div>
+                        <input type="text" id="note-tags" placeholder="Добавить тег...">
+                        <div id="tags-dropdown" class="tags-dropdown"></div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="note-color">Цвет</label>
+                    <div class="color-picker">
+                        <button type="button" class="color-option" data-color="" style="background: #ffffff;" title="Белый"></button>
+                        <button type="button" class="color-option active" data-color="#2196F3" style="background: #2196F3;" title="Синий"></button>
+                        <button type="button" class="color-option" data-color="#4CAF50" style="background: #4CAF50;" title="Зеленый"></button>
+                        <button type="button" class="color-option" data-color="#FF9800" style="background: #FF9800;" title="Оранжевый"></button>
+                        <button type="button" class="color-option" data-color="#F44336" style="background: #F44336;" title="Красный"></button>
+                        <button type="button" class="color-option" data-color="#9C27B0" style="background: #9C27B0;" title="Фиолетовый"></button>
+                        <button type="button" class="color-option" data-color="#FFC107" style="background: #FFC107;" title="Желтый"></button>
+                        <button type="button" class="color-option" data-color="#795548" style="background: #795548;" title="Коричневый"></button>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-note-btn" class="btn btn-secondary">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Сохранить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно создания тега -->
+    <div id="tag-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Новый тег</h2>
+                <button class="modal-close" id="close-tag-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="tag-form" class="tag-form">
+                <div class="form-group">
+                    <label for="tag-name">Название тега</label>
+                    <input type="text" id="tag-name" placeholder="Введите название тега" required>
+                </div>
+                <div class="form-group">
+                    <label for="tag-color">Цвет</label>
+                    <div class="color-picker">
+                        <button type="button" class="color-option active" data-color="#2196F3" style="background: #2196F3;" title="Синий"></button>
+                        <button type="button" class="color-option" data-color="#4CAF50" style="background: #4CAF50;" title="Зеленый"></button>
+                        <button type="button" class="color-option" data-color="#FF9800" style="background: #FF9800;" title="Оранжевый"></button>
+                        <button type="button" class="color-option" data-color="#F44336" style="background: #F44336;" title="Красный"></button>
+                        <button type="button" class="color-option" data-color="#9C27B0" style="background: #9C27B0;" title="Фиолетовый"></button>
+                        <button type="button" class="color-option" data-color="#FFC107" style="background: #FFC107;" title="Желтый"></button>
+                        <button type="button" class="color-option" data-color="#795548" style="background: #795548;" title="Коричневый"></button>
+                        <button type="button" class="color-option" data-color="#607D8B" style="background: #607D8B;" title="Серо-синий"></button>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-tag-btn" class="btn btn-secondary">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Создать
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно профиля -->
+    <div id="profile-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Профиль</h2>
+                <button class="modal-close" id="close-profile-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="profile-form" class="profile-form">
+                <div class="form-group">
+                    <label for="profile-name">Имя</label>
+                    <input type="text" id="profile-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="profile-birthdate">Дата рождения</label>
+                    <input type="date" id="profile-birthdate">
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-profile-btn" class="btn btn-secondary">Отмена</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Сохранить
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Уведомления -->
+    <div id="notifications" class="notifications"></div>
+
+
+    <script>window.API_BASE_URL = 'http://127.0.0.1:8000';</script>
+    <script src="app.js"></script>
+</body>
+</html>
