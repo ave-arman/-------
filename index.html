@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Персональные Заметки - Управление заметками с тегами</title>
-    <link rel="stylesheet" href="styles.css">
+    <title>Note - Управление заметками с тегами</title>
+    <link rel="stylesheet" href="styles.css?v=3">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 </head>
@@ -23,7 +23,7 @@
             <div class="auth-container">
                 <div class="auth-header">
                     <i class="fas fa-sticky-note auth-icon"></i>
-                    <h1>Персональные Заметки</h1>
+                    <h1>Note</h1>
                     <p>Управляйте своими заметками с помощью тегов</p>
                 </div>
 
@@ -81,7 +81,7 @@
             <div class="header-left">
                 <div class="logo">
                     <i class="fas fa-sticky-note"></i>
-                    <span>Персональные Заметки</span>
+                    <span>Note</span>
                 </div>
                 <div class="search-container">
                     <i class="fas fa-search"></i>
@@ -149,7 +149,11 @@
                 <!-- Новый раздел Календарь -->
                 <div class="sidebar-section">
                     <h3>Календарь</h3>
-                    <input type="date" id="calendar-date" class="calendar-input">
+                    <div class="calendar-wrapper">
+                        <span id="calendar-display" class="calendar-display">Выберите дату</span>
+                        <i class="fas fa-calendar-alt calendar-icon"></i>
+                        <input type="date" id="calendar-date" class="calendar-input">
+                    </div>
                     <div id="calendar-notes" class="calendar-notes-list"></div>
                 </div>
 
@@ -284,6 +288,16 @@
                 </button>
             </div>
             <form id="profile-form" class="profile-form">
+                <div class="avatar-upload">
+                    <div class="avatar-preview" id="avatar-preview">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <label class="btn btn-secondary avatar-btn">
+                        <i class="fas fa-camera"></i>
+                        <span>Выбрать фото</span>
+                        <input type="file" id="avatar-input" accept="image/*" hidden>
+                    </label>
+                </div>
                 <div class="form-group">
                     <label for="profile-name">Имя</label>
                     <input type="text" id="profile-name" required>
@@ -303,11 +317,44 @@
         </div>
     </div>
 
+    <!-- Модальное окно настроек -->
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Настройки</h2>
+                <button class="modal-close" id="close-settings-modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="settings-form">
+                <div class="settings-section">
+                    <h3>Внешний вид</h3>
+                    <div class="theme-toggle-wrapper">
+                        <span class="theme-label">Тема</span>
+                        <div class="theme-toggle" id="theme-toggle">
+                            <button class="theme-btn active" data-theme="light">
+                                <i class="fas fa-sun"></i>
+                                <span>Светлая</span>
+                            </button>
+                            <button class="theme-btn" data-theme="dark">
+                                <i class="fas fa-moon"></i>
+                                <span>Темная</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-settings-btn" class="btn btn-secondary">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Уведомления -->
     <div id="notifications" class="notifications"></div>
 
 
-    <script>window.API_BASE_URL = 'http://127.0.0.1:8000';</script>
+    <script>window.API_BASE_URL = window.location.origin;</script>
     <script src="app.js"></script>
 </body>
 </html>

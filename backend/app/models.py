@@ -21,6 +21,7 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     name = Column(String(255), nullable=False)
     birthdate = Column(Date, nullable=True)
+    avatar_url = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     notes = relationship("Note", back_populates="owner", cascade="all, delete-orphan")

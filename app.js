@@ -13,9 +13,8 @@ class NotesApp {
     }
 
     apiBase() {
-        const b = window.API_BASE_URL || 'http://127.0.0.1:8000';
+        const b = window.API_BASE_URL || 'https://127.0.0.1:8000';
         return b.replace(/\/$/, '');
-        
     }
 
     async apiJson(method, path, body, skipAuth, options) {
@@ -68,6 +67,7 @@ class NotesApp {
             name: u.name,
             email: u.email,
             birthdate: u.birthdate || null,
+            avatar_url: u.avatar_url || null,
         };
     }
 
@@ -98,6 +98,68 @@ class NotesApp {
         };
     }
 
+    // === Тема ===
+    initTheme() {
+        const saved = localStorage.getItem('app_theme');
+        this.applyTheme(saved || 'light');
+    }
+
+    applyTheme(theme) {
+        const html = document.documentElement;
+        if (theme === 'dark') {
+            html.classList.add('dark');
+        } else {
+            html.classList.remove('dark');
+        }
+        localStorage.setItem('app_theme', theme);
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.theme === theme);
+        });
+    }
+
+    setTheme(theme) {
+        this.applyTheme(theme);
+    }
+
+    // === Аватар ===
+    renderAvatarPreview(url) {
+        const preview = document.getElementById('avatar-preview');
+        if (url) {
+            preview.innerHTML = `<img src="${this.escapeHtml(url)}" alt="Аватар">`;
+        } else {
+            preview.innerHTML = `<i class="fas fa-user-circle"></i>`;
+        }
+    }
+
+    updateHeaderAvatar() {
+        const btn = document.getElementById('user-menu-btn');
+        if (!btn || !this.currentUser) return;
+        const oldIcon = btn.querySelector('i.fa-user-circle');
+        if (!oldIcon) return;
+        if (this.currentUser.avatar_url) {
+            const img = document.createElement('img');
+            img.src = this.currentUser.avatar_url;
+            img.style.cssText = 'width:24px;height:24px;border-radius:50%;object-fit:cover;';
+            img.alt = 'avatar';
+            oldIcon.replaceWith(img);
+        }
+    }
+
+    handleAvatarChange(file) {
+        if (!file) return;
+        if (file.size > 2 * 1024 * 1024) {
+            this.showNotification('Файл слишком большой (макс. 2 МБ)', 'error');
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const dataUrl = e.target.result;
+            this.currentUser.avatar_url = dataUrl;
+            this.renderAvatarPreview(dataUrl);
+        };
+        reader.readAsDataURL(file);
+    }
+
     saveSessionSnapshot() {
         try {
             if (this.currentUser) {
@@ -123,6 +185,7 @@ class NotesApp {
             this.currentUser = this.mapUser(me);
             this.saveSessionSnapshot();
             document.getElementById('user-name').textContent = this.currentUser.name;
+            this.updateHeaderAvatar();
             await this.refreshNotesAndTags();
             this.hideAuthModal();
             this.filterAndRenderNotes();
@@ -136,6 +199,7 @@ class NotesApp {
     }
 
     init() {
+        this.initTheme();
         this.bindEvents();
         this.tryRestoreSession();
         setTimeout(() => this.hideLoading(), 800);
@@ -158,7 +222,20 @@ class NotesApp {
         document.getElementById('close-profile-modal').onclick = () => this.hideProfileModal();
         document.getElementById('cancel-profile-btn').onclick = () => this.hideProfileModal();
         document.getElementById('profile-form').onsubmit = (e) => { e.preventDefault(); this.handleProfileUpdate(); };
-        document.getElementById('calendar-date').onchange = (e) => this.renderCalendar(e.target.value);
+        document.getElementById('avatar-input').onchange = (e) => this.handleAvatarChange(e.target.files[0]);
+        document.getElementById('settings-btn').onclick = (e) => { e.preventDefault(); this.showSettingsModal(); };
+        document.getElementById('close-settings-modal').onclick = () => this.hideSettingsModal();
+        document.getElementById('cancel-settings-btn').onclick = () => this.hideSettingsModal();
+        document.querySelectorAll('.theme-btn').forEach(btn => btn.onclick = () => this.setTheme(btn.dataset.theme));
+        document.getElementById('calendar-date').onchange = (e) => {
+            const display = document.getElementById('calendar-display');
+            if (e.target.value) {
+                display.textContent = new Date(e.target.value).toLocaleDateString('ru-RU');
+            } else {
+                display.textContent = 'Выберите дату';
+            }
+            this.renderCalendar(e.target.value);
+        };
         document.getElementById('note-form').onsubmit = (e) => { e.preventDefault(); this.handleNoteSubmit(); };
         document.getElementById('tag-form').onsubmit = (e) => { e.preventDefault(); this.handleTagSubmit(); };
         document.getElementById('new-tag-btn').onclick = () => { this.editingTagId = null; this.showTagModal(); };
@@ -202,6 +279,7 @@ class NotesApp {
             this.currentUser = this.mapUser(data.user);
             this.saveSessionSnapshot();
             document.getElementById('user-name').textContent = this.currentUser.name;
+            this.updateHeaderAvatar();
             await this.refreshNotesAndTags();
             this.hideAuthModal();
             this.showNotification('Добро пожаловать!', 'success');
@@ -222,6 +300,7 @@ class NotesApp {
             this.currentUser = this.mapUser(data.user);
             this.saveSessionSnapshot();
             document.getElementById('user-name').textContent = this.currentUser.name;
+            this.updateHeaderAvatar();
             await this.refreshNotesAndTags();
             this.hideAuthModal();
             this.showNotification('Регистрация успешна!', 'success');
@@ -358,6 +437,7 @@ class NotesApp {
         if (!this.currentUser) return;
         document.getElementById('profile-name').value = this.currentUser.name || '';
         document.getElementById('profile-birthdate').value = this.currentUser.birthdate || '';
+        this.renderAvatarPreview(this.currentUser.avatar_url);
         document.getElementById('profile-modal').classList.add('show');
     }
 
@@ -373,15 +453,25 @@ class NotesApp {
             const me = await this.apiJson('PATCH', '/users/me', {
                 name,
                 birthdate: birthdateRaw ? birthdateRaw : null,
+                avatar_url: this.currentUser.avatar_url || null,
             });
             this.currentUser = this.mapUser(me);
             this.saveSessionSnapshot();
             document.getElementById('user-name').textContent = name;
+            this.updateHeaderAvatar();
             this.hideProfileModal();
             this.showNotification('Профиль сохранен', 'success');
         } catch (err) {
             this.showNotification(err.message || 'Ошибка профиля', 'error');
         }
+    }
+
+    showSettingsModal() {
+        document.getElementById('settings-modal').classList.add('show');
+    }
+
+    hideSettingsModal() {
+        document.getElementById('settings-modal').classList.remove('show');
     }
 
     renderCalendar(dateStr) {
@@ -449,9 +539,19 @@ class NotesApp {
     renderNotesGrid(notes) {
         const grid = document.getElementById('notes-grid');
         const empty = document.getElementById('empty-state');
+        const isArchiveView = this.currentFilter === 'archived';
         if (notes.length === 0) {
             grid.style.display = 'none';
             empty.style.display = 'block';
+            const emptyTitle = empty.querySelector('h3');
+            const emptyText = empty.querySelector('p');
+            if (isArchiveView) {
+                if (emptyTitle) emptyTitle.textContent = 'Архив пуст';
+                if (emptyText) emptyText.textContent = 'Архивированные заметки будут отображаться здесь';
+            } else {
+                if (emptyTitle) emptyTitle.textContent = 'Нет заметок';
+                if (emptyText) emptyText.textContent = 'Создайте свою первую заметку, чтобы начать организовывать информацию';
+            }
             return;
         }
         grid.style.display = 'grid';
@@ -460,20 +560,18 @@ class NotesApp {
             const tags = note.tags ? this.tags.filter(tag => note.tags.some(tid => tid == tag.id)) : [];
             const date = new Date(note.updatedAt).toLocaleString('ru-RU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
             const nid = String(note.id);
+            const archiveBtn = isArchiveView
+                ? `<button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.toggleArchive('${nid}')" title="Восстановить из архива"><i class="fas fa-archive" style="color:var(--secondary-color)"></i></button>`
+                : `<button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.toggleArchive('${nid}')" title="В архив"><i class="fas fa-archive"></i></button>`;
             return `
                 <div class="note-card ${note.isPinned ? 'is-pinned' : ''}" data-note-id="${nid}">
                     <div class="note-header">
                         <h3 class="note-title">${this.escapeHtml(note.title)}</h3>
                         <div class="note-actions">
-                            <button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.togglePin('${nid}')" title="${note.isPinned ? 'Открепить' : 'Закрепить'}">
-                                <i class="fas fa-thumbtack ${note.isPinned ? 'pinned' : ''}"></i>
-                            </button>
-                            <button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.showNoteModal('${nid}')" title="Редактировать">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.deleteNote('${nid}')" title="Удалить">
-                                <i class="fas fa-trash"></i>
-                            </button>
+                            ${!isArchiveView ? `<button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.togglePin('${nid}')" title="${note.isPinned ? 'Открепить' : 'Закрепить'}"><i class="fas fa-thumbtack ${note.isPinned ? 'pinned' : ''}"></i></button>` : ''}
+                            ${!isArchiveView ? `<button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.showNoteModal('${nid}')" title="Редактировать"><i class="fas fa-edit"></i></button>` : ''}
+                            ${archiveBtn}
+                            <button type="button" class="btn-icon" onclick="event.stopPropagation();notesApp.deleteNote('${nid}')" title="Удалить"><i class="fas fa-trash"></i></button>
                         </div>
                     </div>
                     <div class="note-content">${this.escapeHtml(note.content)}</div>
@@ -540,6 +638,22 @@ class NotesApp {
             if (idx > -1) this.notes[idx] = mapped;
             this.filterAndRenderNotes();
             this.showNotification(mapped.isPinned ? 'Закреплено' : 'Откреплено', 'success');
+        } catch (err) {
+            this.showNotification(err.message || 'Ошибка', 'error');
+        }
+    }
+
+    async toggleArchive(id) {
+        const note = this.notes.find(n => n.id == id);
+        if (!note || note.userId != this.currentUser.id) return;
+        const willArchive = !note.isArchived;
+        try {
+            const updated = await this.apiJson('PATCH', `/notes/${note.id}`, { is_archived: willArchive });
+            const mapped = this.mapNoteFromApi(updated);
+            const idx = this.notes.findIndex(n => n.id == note.id);
+            if (idx > -1) this.notes[idx] = mapped;
+            this.filterAndRenderNotes();
+            this.showNotification(willArchive ? 'Заметка архивирована' : 'Заметка восстановлена из архива', 'success');
         } catch (err) {
             this.showNotification(err.message || 'Ошибка', 'error');
         }

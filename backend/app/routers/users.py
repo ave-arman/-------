@@ -24,6 +24,8 @@ def update_me(
         current.name = body.name.strip()
     if body.birthdate is not None:
         current.birthdate = body.birthdate
+    if body.avatar_url is not None:
+        current.avatar_url = body.avatar_url
     db.add(current)
     db.commit()
     db.refresh(current)

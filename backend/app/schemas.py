@@ -22,11 +22,13 @@ class UserPublic(BaseModel):
     name: str
     email: str
     birthdate: Optional[date] = None
+    avatar_url: Optional[str] = None
 
 
 class UserUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     birthdate: Optional[date] = None
+    avatar_url: Optional[str] = Field(None, max_length=500000)
 
 
 class Token(BaseModel):
